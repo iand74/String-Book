@@ -228,7 +228,7 @@ textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:1
 <script>
 (function(){
 const KEY='stringbook-v1';
-const VERSION='2.2', VERSION_DATE='27 Nov 2026';
+const VERSION='2.3', VERSION_DATE='27 Nov 2026';
 const SPORTS=[{id:'tennis',name:'Tennis'},{id:'squash',name:'Squash'},{id:'badminton',name:'Badminton'}];
 const MONTHS=['May','Jun','Jul','Aug','Sep','Oct','Nov','Dec','Jan','Feb','Mar','Apr'];
 const gbp=new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'});
@@ -241,7 +241,7 @@ const $=s=>document.querySelector(s);
 
 function fresh(){return{v:1,settings:{profit:{tennis:13.5,squash:13,badminton:14},avgPrice:{tennis:21,squash:21,badminton:21},benRate:13,lastSport:'tennis',lastPrice:{}},openings:{},entries:[],payments:[],startedAt:new Date().toISOString()};}
 let storageOK=true;
-function load(){try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);const f=fresh();d.settings=Object.assign(f.settings,d.settings||{});d.settings.avgPrice=Object.assign(f.settings.avgPrice,d.settings.avgPrice||{});d.openings=d.openings||{};d.entries=d.entries||[];d.payments=Array.isArray(d.payments)?d.payments:[];d.startedAt=d.startedAt||f.startedAt;return d;}}catch(e){storageOK=false;}return fresh();}
+function load(){try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);const f=fresh();d.settings=Object.assign(f.settings,d.settings||{});d.settings.avgPrice=Object.assign(f.settings.avgPrice,d.settings.avgPrice||{});d.openings=d.openings||{};d.entries=d.entries||[];d.payments=Array.isArray(d.payments)?d.payments:[];['app','appVersion','saved','summary'].forEach(k=>delete d[k]);d.startedAt=d.startedAt||f.startedAt;return d;}}catch(e){storageOK=false;}return fresh();}
 let S=load();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));storageOK=true;}catch(e){storageOK=false;toast('Could not save on this device. Export a backup from Settings.');}}
 
@@ -577,7 +577,8 @@ function renderSettings(){
   document.querySelectorAll('[data-saveop]').forEach(b=>b.onclick=()=>{const y=+b.dataset.saveop;const o={};SPORTS.forEach(s=>o[s.id]=num(`op-${y}-${s.id}`));o.ben=num(`op-${y}-ben`);o.extras=num(`op-${y}-extras`);
     if(y===START)o.asOf=(S.openings[y]&&S.openings[y].asOf)||S.startedAt;S.openings[y]=o;save();render();toast(`${fyLabel(y)} totals saved`);});
   const stamp=()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}`;};
-  const backup=()=>{const t=totals(CUR);return JSON.stringify(Object.assign({app:'String Book backup',appVersion:VERSION,saved:new Date().toLocaleString('en-GB'),summary:`${S.entries.length} entries. ${fyLabel(CUR)} profit so far ${money(t.profit)}, ${Math.round(t.rackets)} rackets. Payments: ${unpaid().length} unpaid (${money(unpaid().reduce((a,p)=>a+p.amount,0))}), ${paidList().length} paid.`},S),null,2);};
+  const META=['app','appVersion','saved','summary'];
+  const backup=()=>{const t=totals(CUR);const meta={app:'String Book backup',appVersion:VERSION,saved:new Date().toLocaleString('en-GB'),summary:`${S.entries.length} entries. ${fyLabel(CUR)} profit so far ${money(t.profit)}, ${Math.round(t.rackets)} rackets. Payments: ${unpaid().length} unpaid (${money(unpaid().reduce((a,p)=>a+p.amount,0))}), ${paidList().length} paid.`};const data={};Object.keys(S).forEach(k=>{if(!META.includes(k))data[k]=S[k];});return JSON.stringify(Object.assign(meta,data),null,2);};
   const fname=(kind,ext)=>`string-book-${kind}-${stamp()}.${ext}`;
   async function giveFile(text,name,type,done){done=done||function(){};
     const blob=new Blob([text],{type});
