@@ -129,8 +129,27 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .del.confirm{background:var(--danger);border-color:var(--danger);color:#fff}
 
 .ver{text-align:center;font-size:12px;color:var(--muted);padding-block:22px 4px;font-variant-numeric:tabular-nums}
+.ticon{position:relative;display:inline-flex}
+.badge{position:absolute;top:-5px;right:-11px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--danger);color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center;font-variant-numeric:tabular-nums}
+.pay-form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pay-form .full{grid-column:1/-1}
+.pay-form label{display:flex;flex-direction:column;gap:4px;min-width:0}
+.txt{border:1px solid var(--line);background:var(--surface-2);border-radius:10px;padding:10px 12px;font-size:16px;width:100%;min-width:0;color:var(--ink)}
+.txt:focus{outline:2px solid var(--accent);outline-offset:0;border-color:transparent}
+.pay{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:12px 0;border-top:1px solid var(--line);align-items:center}
+.pay:first-child{border-top:0}
+.pay .nm{font-weight:700;font-size:16px;min-width:0;overflow-wrap:anywhere}
+.pay .owe{font-weight:700;font-size:17px;text-align:right;font-family:var(--num);font-variant-numeric:tabular-nums}
+.pay .meta{font-size:13px;color:var(--muted);min-width:0;overflow-wrap:anywhere}
+.pay .age{font-size:12px;color:var(--muted);text-align:right;white-space:nowrap}
+.pay .acts{grid-column:1/-1;display:flex;gap:8px;margin-top:8px}
+.pay .acts .btn{flex:1}
+.pay.paid .owe{color:var(--accent)}
+.paidtag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);border-radius:6px;padding:1px 6px;margin-right:6px}
+.old{color:var(--danger);font-weight:600}
+#payAmt::placeholder,.txt::placeholder{color:var(--muted);opacity:.55;font-weight:500}
 /* tabs */
-.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));z-index:5}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));z-index:5}
 .tabs button{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px;font-size:11px;font-weight:600;color:var(--muted)}
 .tabs button svg{width:24px;height:24px}
 .tabs button[aria-current="page"]{color:var(--accent)}
@@ -192,6 +211,7 @@ textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:1
   </header>
 
   <main id="view-home" class="stack"></main>
+  <main id="view-payments" class="stack" hidden></main>
   <main id="view-reports" class="stack" hidden></main>
   <main id="view-settings" class="stack" hidden></main>
   <footer class="ver" id="ver"></footer>
@@ -199,6 +219,7 @@ textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:1
 
 <nav class="tabs" aria-label="Sections">
   <button data-tab="home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="10" cy="9" rx="6" ry="7"/><path d="M14.5 14 20 20M7 6h6M6 9h8M7 12h6"/></svg>Takings</button>
+  <button data-tab="payments"><span class="ticon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10.5h18M15.5 15h2.5"/></svg><b class="badge" id="payBadge" hidden></b></span>Payments</button>
   <button data-tab="reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Reports</button>
   <button data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Settings</button>
 </nav>
@@ -207,7 +228,7 @@ textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:1
 <script>
 (function(){
 const KEY='stringbook-v1';
-const VERSION='2.1', VERSION_DATE='9 Oct 2026';
+const VERSION='2.2', VERSION_DATE='27 Nov 2026';
 const SPORTS=[{id:'tennis',name:'Tennis'},{id:'squash',name:'Squash'},{id:'badminton',name:'Badminton'}];
 const MONTHS=['May','Jun','Jul','Aug','Sep','Oct','Nov','Dec','Jan','Feb','Mar','Apr'];
 const gbp=new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'});
@@ -218,9 +239,9 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const r2=v=>Math.round((+v||0)*100)/100;
 const $=s=>document.querySelector(s);
 
-function fresh(){return{v:1,settings:{profit:{tennis:13.5,squash:13,badminton:14},avgPrice:{tennis:21,squash:21,badminton:21},benRate:13,lastSport:'tennis',lastPrice:{}},openings:{},entries:[],startedAt:new Date().toISOString()};}
+function fresh(){return{v:1,settings:{profit:{tennis:13.5,squash:13,badminton:14},avgPrice:{tennis:21,squash:21,badminton:21},benRate:13,lastSport:'tennis',lastPrice:{}},openings:{},entries:[],payments:[],startedAt:new Date().toISOString()};}
 let storageOK=true;
-function load(){try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);const f=fresh();d.settings=Object.assign(f.settings,d.settings||{});d.settings.avgPrice=Object.assign(f.settings.avgPrice,d.settings.avgPrice||{});d.openings=d.openings||{};d.entries=d.entries||[];d.startedAt=d.startedAt||f.startedAt;return d;}}catch(e){storageOK=false;}return fresh();}
+function load(){try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);const f=fresh();d.settings=Object.assign(f.settings,d.settings||{});d.settings.avgPrice=Object.assign(f.settings.avgPrice,d.settings.avgPrice||{});d.openings=d.openings||{};d.entries=d.entries||[];d.payments=Array.isArray(d.payments)?d.payments:[];d.startedAt=d.startedAt||f.startedAt;return d;}}catch(e){storageOK=false;}return fresh();}
 let S=load();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));storageOK=true;}catch(e){storageOK=false;toast('Could not save on this device. Export a backup from Settings.');}}
 
@@ -452,6 +473,74 @@ function renderReports(){
   document.querySelectorAll('[data-ry]').forEach(b=>b.onclick=()=>{repYear=+b.dataset.ry;renderReports();});
 }
 
+/* ---------- payments ---------- */
+let payView='due';
+const unpaid=()=>S.payments.filter(p=>!p.paidAt).sort((a,b)=>a.addedAt<b.addedAt?-1:1);
+const paidList=()=>S.payments.filter(p=>p.paidAt).sort((a,b)=>a.paidAt<b.paidAt?1:-1);
+function daysAgo(iso){const d=new Date(iso),n=new Date();return Math.round((new Date(n.getFullYear(),n.getMonth(),n.getDate())-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);}
+function agoText(iso){const k=daysAgo(iso);return k<=0?'today':k===1?'yesterday':k<7?k+' days ago':new Date(iso).toLocaleDateString('en-GB',{day:'numeric',month:'short'});}
+function updateBadge(){const n=unpaid().length;const b=$('#payBadge');if(!b)return;b.hidden=!n;b.textContent=n>99?'99+':n;}
+function payMeta(p){return [p.racket,p.string].filter(Boolean).map(esc).join(' · ');}
+function renderPayments(){
+  const due=unpaid(),paid=paidList();const owed=due.reduce((a,p)=>a+p.amount,0);
+  const since=new Date();since.setDate(since.getDate()-30);
+  const got30=paid.filter(p=>new Date(p.paidAt)>=since).reduce((a,p)=>a+p.amount,0);
+  const opts=k=>[...new Set(S.payments.map(p=>p[k]).filter(Boolean))].slice(-40).map(v=>`<option value="${esc(v)}"></option>`).join('');
+  const shown=payView==='due'?due:paid.slice(0,10);
+  $('#view-payments').innerHTML=`
+    <section class="hero">
+      <div><div class="label">Waiting to be paid</div><div class="big num">${money(owed)}</div></div>
+      <div class="row">
+        <div><b class="num">${due.length}</b><span>${due.length===1?'Person':'People'}</span></div>
+        <div><b class="num">${money0(got30)}</b><span>Paid, last 30 days</span></div>
+        <div><b class="num">${paid.length}</b><span>Paid in total</span></div>
+      </div>
+    </section>
+    <section class="card stack">
+      <h2>Add someone who owes</h2>
+      <div class="pay-form">
+        <label class="full"><span class="label">Name</span><input id="payName" class="txt" autocomplete="off" autocapitalize="words" placeholder="e.g. Sam Smith"></label>
+        <label class="full"><span class="label">Amount owed</span><div class="price" style="padding:2px 12px"><span style="font-size:20px">£</span><input id="payAmt" class="num" style="font-size:22px" inputmode="decimal" placeholder="0.00"></div></label>
+        <label><span class="label">Racket (optional)</span><input id="payRacket" class="txt" list="dlRacket" autocomplete="off" autocapitalize="words" placeholder="e.g. Wilson"></label>
+        <label><span class="label">String (optional)</span><input id="payString" class="txt" list="dlString" autocomplete="off" autocapitalize="words" placeholder="e.g. RPM Blast"></label>
+      </div>
+      <datalist id="dlRacket">${opts('racket')}</datalist><datalist id="dlString">${opts('string')}</datalist>
+      <button class="btn" id="payAdd">Add to list</button>
+    </section>
+    <div class="seg" role="group" aria-label="Show" style="grid-template-columns:1fr 1fr">
+      <button data-pv="due" aria-pressed="${payView==='due'}" style="--c:var(--accent)">To pay (${due.length})</button>
+      <button data-pv="paid" aria-pressed="${payView==='paid'}" style="--c:var(--accent)">Paid · last 10</button>
+    </div>
+    <section class="card">
+      ${shown.length?`<div class="list">${shown.map(p=>payView==='due'?`
+        <div class="pay"><div class="nm">${esc(p.name)}</div><div class="owe">${money(p.amount)}</div>
+          <div class="meta">${payMeta(p)||'&nbsp;'}</div><div class="age ${daysAgo(p.addedAt)>=14?'old':''}">added ${agoText(p.addedAt)}</div>
+          <div class="acts"><button class="btn small" data-paid="${p.id}">Mark paid</button><button class="del" data-pdel="${p.id}" aria-label="Delete ${esc(p.name)}">Delete</button></div></div>`:`
+        <div class="pay paid"><div class="nm">${esc(p.name)}</div><div class="owe">${money(p.amount)}</div>
+          <div class="meta">${payMeta(p)||'&nbsp;'}</div><div class="age">owed since ${new Date(p.addedAt).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</div>
+          <div class="meta" style="grid-column:1/-1;margin-top:4px"><span class="paidtag">Paid</span>${when({ts:p.paidAt})}</div>
+          <div class="acts"><button class="del" data-unpaid="${p.id}">Not paid, move back</button></div></div>`).join('')}</div>`
+      :`<p class="note" style="margin:0">${payView==='due'?'Nobody owes you anything right now. Add someone above when they haven\'t paid for a restring.':'No payments marked as paid yet. When you tap Mark paid, the last 10 show here.'}</p>`}
+    </section>
+    ${payView==='paid'&&paid.length>10?`<p class="note" style="text-align:center;margin:0">Showing the 10 most recent of ${paid.length} paid. All are kept in your backup.</p>`:''}`;
+  // bind
+  const nm=$('#payName'),am=$('#payAmt');
+  $('#payAdd').onclick=()=>{const name=nm.value.trim();const amt=r2(parseFloat((am.value||'').replace(/[£,]/g,'')));
+    if(!name){toast('Enter their name');nm.focus();return;}
+    if(!(amt>0)){toast('Enter how much they owe, e.g. 21');am.focus();return;}
+    const p={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,amount:amt,racket:$('#payRacket').value.trim(),string:$('#payString').value.trim(),addedAt:new Date().toISOString(),paidAt:null};
+    S.payments.push(p);save();payView='due';renderPayments();updateBadge();toast(`${name} added · ${money(amt)}`);};
+  [nm,am,$('#payRacket'),$('#payString')].forEach(el=>el.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('#payAdd').click();}});
+  document.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>{payView=b.dataset.pv;renderPayments();});
+  document.querySelectorAll('[data-paid]').forEach(b=>b.onclick=()=>{const p=S.payments.find(x=>x.id===b.dataset.paid);if(!p)return;p.paidAt=new Date().toISOString();save();renderPayments();updateBadge();
+    toast(`${p.name} marked paid`,()=>{p.paidAt=null;save();renderPayments();updateBadge();});});
+  document.querySelectorAll('[data-unpaid]').forEach(b=>b.onclick=()=>{const p=S.payments.find(x=>x.id===b.dataset.unpaid);if(!p)return;const was=p.paidAt;p.paidAt=null;save();renderPayments();updateBadge();
+    toast(`${p.name} moved back to To pay`,()=>{p.paidAt=was;save();renderPayments();updateBadge();});});
+  document.querySelectorAll('[data-pdel]').forEach(b=>b.onclick=()=>{if(!b.classList.contains('confirm')){b.classList.add('confirm');b.textContent='Confirm';setTimeout(()=>{b.classList.remove('confirm');b.textContent='Delete';},3000);return;}
+    const i=S.payments.findIndex(x=>x.id===b.dataset.pdel);if(i<0)return;const [gone]=S.payments.splice(i,1);save();renderPayments();updateBadge();
+    toast(`${gone.name} removed`,()=>{S.payments.push(gone);save();renderPayments();updateBadge();});});
+}
+
 /* ---------- settings ---------- */
 function moneyField(id,label,val,small){return `<div class="field"><label for="${id}">${label}${small?`<small>${small}</small>`:''}</label><div class="money"><span>£</span><input id="${id}" class="num" inputmode="decimal" value="${val??''}" placeholder="0"></div></div>`;}
 function renderSettings(){
@@ -488,7 +577,7 @@ function renderSettings(){
   document.querySelectorAll('[data-saveop]').forEach(b=>b.onclick=()=>{const y=+b.dataset.saveop;const o={};SPORTS.forEach(s=>o[s.id]=num(`op-${y}-${s.id}`));o.ben=num(`op-${y}-ben`);o.extras=num(`op-${y}-extras`);
     if(y===START)o.asOf=(S.openings[y]&&S.openings[y].asOf)||S.startedAt;S.openings[y]=o;save();render();toast(`${fyLabel(y)} totals saved`);});
   const stamp=()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}`;};
-  const backup=()=>{const t=totals(CUR);return JSON.stringify(Object.assign({app:'String Book backup',appVersion:VERSION,saved:new Date().toLocaleString('en-GB'),summary:`${S.entries.length} entries. ${fyLabel(CUR)} profit so far ${money(t.profit)}, ${Math.round(t.rackets)} rackets.`},S),null,2);};
+  const backup=()=>{const t=totals(CUR);return JSON.stringify(Object.assign({app:'String Book backup',appVersion:VERSION,saved:new Date().toLocaleString('en-GB'),summary:`${S.entries.length} entries. ${fyLabel(CUR)} profit so far ${money(t.profit)}, ${Math.round(t.rackets)} rackets. Payments: ${unpaid().length} unpaid (${money(unpaid().reduce((a,p)=>a+p.amount,0))}), ${paidList().length} paid.`},S),null,2);};
   const fname=(kind,ext)=>`string-book-${kind}-${stamp()}.${ext}`;
   async function giveFile(text,name,type,done){done=done||function(){};
     const blob=new Blob([text],{type});
@@ -502,7 +591,7 @@ function renderSettings(){
       toast(src==='file'?'That file isn\'t a backup from this app. Choose a file named string-book-backup-….json':'That isn\'t a backup from this app. Check you copied all of it.');return;}
     const cur=S.entries.length;const when=d.saved||(d.entries.length?new Date(d.entries.reduce((a,e)=>e.ts>a?e.ts:a,'')).toLocaleString('en-GB'):'unknown date');
     $('#impConfirm').innerHTML=`<div class="card stack" style="border-color:var(--accent)"><b>Restore this backup?</b>
-      <div class="note">Backup saved ${esc(when)}: <b>${d.entries.length} entries</b>${d.summary?'<br>'+esc(d.summary):''}</div>
+      <div class="note">Backup saved ${esc(when)}: <b>${d.entries.length} entries</b>, ${Array.isArray(d.payments)?d.payments.length:0} payments${d.summary?'<br>'+esc(d.summary):''}</div>
       <div class="note ${cur>d.entries.length?'warn':''}">This replaces the ${cur} entries on this phone.${cur>d.entries.length?' The backup has fewer entries than this phone, so check it is your latest one.':''}</div>
       <div class="row2"><button class="btn small" id="impYes">Restore</button><button class="btn small ghost" id="impNo">Cancel</button></div></div>`;
     $('#impNo').onclick=()=>{$('#impConfirm').innerHTML='';$('#impFile').value='';};
@@ -524,10 +613,11 @@ function renderSettings(){
 let tab='home';
 function go(t){tab=t;document.querySelectorAll('.tabs button').forEach(b=>b.toggleAttribute('aria-current',b.dataset.tab===t)||b.setAttribute('aria-current','page'));
   document.querySelectorAll('.tabs button').forEach(b=>{if(b.dataset.tab===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
-  ['home','reports','settings'].forEach(v=>$('#view-'+v).hidden=v!==t);$('#yearSel').hidden=t==='settings';render();window.scrollTo(0,0);}
+  ['home','payments','reports','settings'].forEach(v=>$('#view-'+v).hidden=v!==t);$('#yearSel').hidden=t==='settings'||t==='payments';render();window.scrollTo(0,0);}
 function render(){
   const ys=years();$('#yearSel').innerHTML=ys.map(y=>`<option value="${y}"${y===year?' selected':''}>${fyLabel(y)}${y===CUR?' (now)':''}</option>`).join('');
-  if(tab==='home')renderHome();else if(tab==='reports'){if(!ys.includes(repYear))repYear=CUR;renderReports();}else renderSettings();
+  updateBadge();
+  if(tab==='home')renderHome();else if(tab==='payments')renderPayments();else if(tab==='reports'){if(!ys.includes(repYear))repYear=CUR;renderReports();}else renderSettings();
 }
 $('#ver').textContent=`Version ${VERSION} · ${VERSION_DATE}`;
 $('#yearSel').onchange=e=>{year=+e.target.value;repYear=year;render();};
