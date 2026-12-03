@@ -228,7 +228,7 @@ textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:1
 <script>
 (function(){
 const KEY='stringbook-v1';
-const VERSION='2.3', VERSION_DATE='27 Nov 2026';
+const VERSION='2.4', VERSION_DATE='3 Dec 2026';
 const SPORTS=[{id:'tennis',name:'Tennis'},{id:'squash',name:'Squash'},{id:'badminton',name:'Badminton'}];
 const MONTHS=['May','Jun','Jul','Aug','Sep','Oct','Nov','Dec','Jan','Feb','Mar','Apr'];
 const gbp=new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'});
@@ -440,7 +440,19 @@ function renderReports(){
     ['Tennis profit',x=>x.tennis.profit,money],['Ben',x=>x.ben.amount,money],['Tennis + Ben',x=>x.tennis.profit+x.ben.amount,money,'sub'],
     ['Squash profit',x=>x.squash.profit,money],['Badminton profit',x=>x.badminton.profit,money],['Extras',x=>x.extras,money],
     ['Total profit',x=>x.profit,money,'tot'],['Total taken',x=>x.takings,money,'sub'],['Rackets (3 sports)',x=>Math.round(x.rackets),String,'sub'],['Ben restrings',x=>Math.round(x.ben.count),String,'sub']];
+  // running total since 1 Nov 2024 (Nov is month 6 of the May-Apr year)
+  const run={profit:0,takings:0,rackets:0,ben:0,est:false};
+  ys.filter(y=>y>=2024).forEach(y=>monthly(y).forEach((x,i)=>{if(y===2024&&i<6)return;run.profit+=x.profit;run.takings+=x.takings;run.rackets+=x.rackets;run.ben+=x.ben.count;if(x.est)run.est=true;}));
   $('#view-reports').innerHTML=`
+    <section class="hero">
+      <div><div class="label">Running total since 1 Nov 2024</div><div class="big num">${money(run.profit)}</div><div style="font-size:13px;opacity:.85;margin-top:4px">profit</div></div>
+      <div class="row">
+        <div><b class="num">${money0(run.takings)}</b><span>Total taken</span></div>
+        <div><b class="num">${Math.round(run.rackets)}</b><span>Rackets</span></div>
+        <div><b class="num">${Math.round(run.ben)}</b><span>Ben restrings</span></div>
+      </div>
+    </section>
+    ${S.openings[2024]?`<p class="note" style="margin:-4px 2px 0">Nov 2024 to Apr 2025 is half of the 24/25 total you entered, spread evenly by month${run.est?'. Earlier totals use your average price for takings':''}.</p>`:''}
     <section class="card stack"><h2>Year on year</h2>${legend}
       <div class="chart">${stackChart(allNew.map(([y])=>fyLabel(y)),series(allNew.map(a=>a[1])))}</div>
       <div class="tablewrap"><table class="yoy"><thead><tr><th></th>${allNew.map(([y])=>`<th>${fyLabel(y)}</th>`).join('')}</tr></thead><tbody>
